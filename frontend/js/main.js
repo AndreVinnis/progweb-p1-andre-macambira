@@ -66,6 +66,8 @@ async function removerConcessionaria(id) {
     aviso.sucesso('Concessionária removida.');
     if (concessionarias.get().editandoId === id) cancelarEdicaoConcessionaria();
     await carregarConcessionarias();
+    // a linha removida levou o foco junto: ele vai para o título da lista
+    document.querySelector('#titulo-concessionarias').focus();
   } catch (e) {
     aviso.erro(e.message);
   }
@@ -142,6 +144,7 @@ async function removerVeiculo(id) {
     aviso.sucesso('Veículo removido.');
     if (veiculos.get().editandoId === id) cancelarEdicaoVeiculo();
     await carregarVeiculos();
+    document.querySelector('#titulo-veiculos').focus();
   } catch (e) {
     aviso.erro(e.message);
   }
