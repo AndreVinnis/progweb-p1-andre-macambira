@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import concessionariasRouter from './routes/concessionarias.ts';
 import veiculosRouter from './routes/veiculos.ts';
 import { logger } from './middleware/logger.ts';
@@ -7,6 +8,12 @@ import { errorHandler } from './middleware/errorHandler.ts';
 const app = express();
 
 // --- Middleware global (antes das rotas) ---
+// Em produção, a origem do front vem da variável CORS_ORIGIN.
+const origens = (process.env.CORS_ORIGIN
+  ?? 'http://localhost:5500,http://127.0.0.1:5500')
+  .split(',')
+  .map((origem) => origem.trim().replace(/\/$/, '')); // tolera espaço e barra no final
+app.use(cors({ origin: origens }));
 app.use(express.json()); // lê o body JSON para req.body
 app.use(logger);         // loga toda requisição
 
