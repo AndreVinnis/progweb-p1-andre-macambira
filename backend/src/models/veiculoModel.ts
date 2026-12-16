@@ -1,4 +1,5 @@
-// "Banco de dados" em memória: um array. Na S5 vira SQLite.
+import { db } from '../db.ts';
+
 export type Veiculo = {
   id: number;
   marca: string;
@@ -11,42 +12,58 @@ export type Veiculo = {
 
 export type VeiculoInput = Omit<Veiculo, 'id'>;
 
-let veiculos: Veiculo[] = [];
-let proximoId = 1;
+// As colunas usam snake_case; o AS devolve os nomes que a API já usava
+const SELECT = `SELECT id, marca, modelo, ano, placa,
+  preco_centavos AS precoCentavos, concessionaria_id AS concessionariaId
+  FROM veiculos`;
 
 export const veiculoModel = {
   listar(): Veiculo[] {
-    return veiculos;
+    return db.prepare(`${SELECT} ORDER BY id`).all() as unknown as Veiculo[];
   },
 
   listarPorConcessionaria(concessionariaId: number): Veiculo[] {
-    return veiculos.filter((v) => v.concessionariaId === concessionariaId);
+    return db
+      .prepare(`${SELECT} WHERE concessionaria_id = ? ORDER BY id`)
+      .all(concessionariaId) as unknown as Veiculo[];
   },
 
   buscarPorId(id: number): Veiculo | null {
-    return veiculos.find((v) => v.id === id) ?? null;
+    const linha = db.prepare(`${SELECT} WHERE id = ?`).get(id);
+    return (linha as unknown as Veiculo | undefined) ?? null;
   },
 
   existePlaca(placa: string, ignorarId?: number): boolean {
-    return veiculos.some((v) => v.placa === placa && v.id !== ignorarId);
+    const linha = db
+      .prepare('SELECT 1 FROM veiculos WHERE placa = ? AND id IS NOT ?')
+      .get(placa, ignorarId ?? null);
+    return linha !== undefined;
   },
 
   inserir(dados: VeiculoInput): Veiculo {
-    const novo: Veiculo = { id: proximoId++, ...dados };
-    veiculos.push(novo);
-    return novo;
+    const { marca, modelo, ano, placa, precoCentavos, concessionariaId } = dados;
+    const r = db
+      .prepare(
+        `INSERT INTO veiculos (marca, modelo, ano, placa, preco_centavos, concessionaria_id)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(marca, modelo, ano, placa, precoCentavos, concessionariaId);
+    return { id: Number(r.lastInsertRowid), ...dados };
   },
 
   atualizar(id: number, dados: Partial<Veiculo>): Veiculo | null {
-    const i = veiculos.findIndex((v) => v.id === id);
-    if (i === -1) return null;
-    veiculos[i] = { ...veiculos[i], ...dados, id };
-    return veiculos[i];
+    const atual = this.buscarPorId(id);
+    if (!atual) return null;
+    const novo: Veiculo = { ...atual, ...dados, id };
+    db.prepare(
+      `UPDATE veiculos SET marca = ?, modelo = ?, ano = ?, placa = ?,
+       preco_centavos = ?, concessionaria_id = ? WHERE id = ?`,
+    ).run(novo.marca, novo.modelo, novo.ano, novo.placa, novo.precoCentavos, novo.concessionariaId, id);
+    return novo;
   },
 
   remover(id: number): boolean {
-    const antes = veiculos.length;
-    veiculos = veiculos.filter((v) => v.id !== id);
-    return veiculos.length < antes;
+    const r = db.prepare('DELETE FROM veiculos WHERE id = ?').run(id);
+    return r.changes > 0;
   },
 };

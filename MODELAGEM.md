@@ -1,6 +1,6 @@
 # Modelagem — Projeto 1
 
-**Aluno(a):** Seu Nome Completo
+**Aluno(a):** André Vinícius Barros Macambira
 **Domínio:** Controle de uma concessionária de veículos
 
 ## 1. O domínio
