@@ -1,5 +1,17 @@
 /* O Bootstrap faz quase tudo. Aqui ficam só os ajustes próprios. */
 
+/* O aviso acompanha a rolagem: quem age lá embaixo, nos veículos, também o vê */
+#aviso {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1020;
+}
+
+/* O título que recebe o foco não pode ficar escondido atrás do aviso fixo */
+h2[tabindex] {
+  scroll-margin-top: 6rem;
+}
+
 /* A linha que está sendo editada fica destacada */
 tr.editando > td {
   background-color: var(--bs-warning-bg-subtle);
